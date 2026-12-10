@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in · LabPass</title>
+  <link href="/static/app.css" rel="stylesheet">
+</head>
+<body>
+  <main class="login">
+    <small>AUCA / LAB OPERATIONS</small>
+    <h1>LabPass</h1>
+    <p>Sign in to reserve a lab or check out equipment.</p>
+
+    {% for message in get_flashed_messages() %}
+      <aside class="bad">{{ message }}</aside>
+    {% endfor %}
+
+    <form method="post" action="/do/login">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>
+        Login
+        <input required name="login" autocomplete="username">
+      </label>
+      <label>
+        Password
+        <input required name="password" type="password" autocomplete="current-password">
+      </label>
+      <button>Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ page }} · LabPass</title>
+  <script defer src="/static/availability.js"></script>
+  <link href="/static/app.css" rel="stylesheet">
+</head>
+<body>
+{% macro fields(key='', id='') -%}
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <input type="hidden" name="page" value="{{ page }}">
+  {% if key %}<input type="hidden" name="{{ key }}" value="{{ id }}">{% endif %}
+{%- endmacro %}
+
+{% macro persons(roles) -%}
+  <select name="person" aria-label="Person" required>
+    {% for p in people if p.role in roles %}
+      <option value="{{ p.id }}">{{ p.name }} ({{ p.login }})</option>
+    {% endfor %}
+  </select>
+{%- endmacro %}
+
+{% macro one(action, id, label) -%}
+  <form method="post" action="/do/{{ action }}">{{ fields('id', id) }}<button>{{ label }}</button></form>
+{%- endmacro %}
+
+{% macro labs_menu() -%}
+  <select name="lab" aria-label="Laboratory">
+    {% for l in labs %}
+      <option value="{{ l.id }}">{{ l.code }} / {{ l.name }}</option>
+    {% endfor %}
+  </select>
+{%- endmacro %}
+
+{% macro stamp(t) %}{{ t.strftime('%d %b %Y, %H:%M') if t else '—' }}{% endmacro %}
+
+<header>
+  <b>LabPass</b>
+  <span>{{ user.name }} / {{ user.role }}</span>
+  {{ one('logout', 0, 'Sign out') }}
+</header>
+
+<main>
+  <nav>
+    {% for p in pages %}
+      <a class="{{ 'active' if page == p }}" href="/?page={{ p }}">{{ p }}</a>
+    {% endfor %}
+  </nav>
+
+  {% for typ, m in get_flashed_messages(with_categories=true) %}
+    <aside class="{{ typ }}">{{ m }}</aside>
+  {% endfor %}
+
+  <section>
+    <div>
+      <small>AUCA / LAB OPERATIONS</small>
+      <h1>{{ page }}</h1>
+    </div>
+    {% if page == 'Inventory' %}
+      <p>{{ items | selectattr('free') | list | length }} of {{ items | length }} free in this interval</p>
+    {% endif %}
+  </section>
+
+  {% if page == 'Inventory' %}
+    <form class="filters">
+      <label>Find an item<input name="q" placeholder="Name or inventory number" value="{{ term }}"></label>
+      <label>From, Bishkek<input required name="start" type="datetime-local" value="{{ start }}"></label>
+      <label>Until<input required name="end" type="datetime-local" value="{{ end }}"></label>
+      <button>Check availability</button>
+    </form>
+    <p>Current state and location reflect this moment. Reservations use the interval above.</p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>Resource</th>
+            <th>Location</th>
+            <th>Now</th>
+            <th>Reservation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in items %}
+            <tr>
+              <td><code>{{ r.code }}</code></td>
+              <td><strong>{{ r.name }}</strong><small>{{ r.kind }} / {{ r.home }}</small></td>
+              <td>{{ r.location if staff or r.state != 'On loan' else 'Off site' }}</td>
+              <td><span class="state {{ 'free' if r.state == 'Available' }}">{{ r.state }}</span></td>
+              <td>
+                {% if r.free %}
+                  <form method="post" action="/do/book">
+                    {{ fields('resource', r.id) }}
+                    <input type="hidden" name="start" value="{{ start }}">
+                    <input type="hidden" name="end" value="{{ end }}">
+                    {{ persons(['admin', 'staff', 'student']) }}
+                    <button>Reserve</button>
+                  </form>
+                {% elif r.state not in ('Fault', 'In repair') %}
+                  <form method="post" action="/do/wait">
+                    {{ fields('resource', r.id) }}
+                    <input type="hidden" name="start" value="{{ start }}">
+                    <input type="hidden" name="end" value="{{ end }}">
+                    {{ persons(['admin', 'staff', 'student']) }}
+                    <button>Join waitlist</button>
+                  </form>
+                {% else %}
+                  Unavailable
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">No matches. Students need a lab access grant.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if staff %}
+      <details>
+        <summary>Add equipment or laboratory</summary>
+        <form method="post" action="/do/add">
+          {{ fields() }}
+          <label>Type
+            <select name="kind">
+              <option value="device">Device</option>
+              <option value="lab">Lab</option>
+            </select>
+          </label>
+          <label>Inventory number<input required name="code" maxlength="32"></label>
+          <label>Resource name<input required name="name"></label>
+          <label>Device home{{ labs_menu() }}</label>
+          <label>Room for new lab<input name="room"></label>
+          <button>Add resource</button>
+        </form>
+      </details>
+    {% endif %}
+
+  {% elif page == 'Reservations' %}
+    <p>Issue a device during its reserved interval. A return records the receiving staff member.</p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Resource</th>
+            <th>Reserved for</th>
+            <th>Time in Bishkek</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in history %}
+            <tr>
+              <td><code>{{ r.code }}</code><small>{{ r.name }}</small></td>
+              <td>{{ r.borrower }}</td>
+              <td>{{ stamp(r.begins) }}<small>to {{ stamp(r.ends) }}</small></td>
+              <td>{{ r.status }}</td>
+              <td>
+                <div class="row">
+                  {% if r.status == 'reserved' %}
+                    {% if staff and r.kind == 'device' %}{{ one('issue', r.id, 'Check out') }}{% endif %}
+                    {{ one('cancel', r.id, 'Cancel') }}
+                  {% elif r.status == 'out' and staff %}
+                    {{ one('return', r.id, 'Return') }}
+                  {% elif r.returned_at %}
+                    {{ stamp(r.returned_at) }}
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">Reserve a device or lab in Inventory to begin.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Waitlist queue</h2>
+    <p>When a reservation is cancelled, the earliest matching waitlisted request is automatically promoted in the same transaction.</p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Resource</th>
+            <th>Person</th>
+            <th>Requested slot</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in waitlist %}
+            <tr>
+              <td><code>{{ w.code }}</code><small>{{ w.name }}</small></td>
+              <td>{{ w.person_name }}</td>
+              <td>{{ stamp(w.begins) }}<small>to {{ stamp(w.ends) }}</small></td>
+              <td>{{ w.status }}</td>
+              <td>
+                {% if w.status == 'waiting' %}
+                  {{ one('unwait', w.id, 'Leave queue') }}
+                {% else %}
+                  {{ stamp(w.created_at) }}
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">No waitlist entries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Status history (trigger log)</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking</th>
+            <th>Resource</th>
+            <th>Borrower</th>
+            <th>Transition</th>
+            <th>Changed at</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in audit_events %}
+            <tr>
+              <td><code>#{{ e.booking_id }}</code></td>
+              <td><code>{{ e.code }}</code></td>
+              <td>{{ e.borrower }}</td>
+              <td>{{ e.old_status or 'new' }} &rarr; {{ e.new_status }}</td>
+              <td>{{ stamp(e.changed_at) }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">No booking status changes recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif page == 'People' %}
+    {% if user.role == 'admin' %}
+      <h2>Register a user</h2>
+      <form method="post" action="/do/register">
+        {{ fields() }}
+        <label>Name<input name="name" required></label>
+        <label>Login<input name="login" required></label>
+        <label>New password<input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+        <label>Role
+          <select name="role">
+            <option>student</option>
+            <option>staff</option>
+          </select>
+        </label>
+        <button>Register</button>
+      </form>
+
+      <h2>Student access</h2>
+      <form method="post" action="/do/grant">
+        {{ fields() }}
+        {{ persons(['student']) }}
+        {{ labs_menu() }}
+        <button>Grant access</button>
+      </form>
+      {% for r in rights %}
+        <form class="grant" method="post" action="/do/revoke">
+          {{ fields('person', r.id) }}
+          <input type="hidden" name="lab" value="{{ r.lab }}">
+          {{ r.name }} / {{ r.code }}
+          <button>Revoke</button>
+        </form>
+      {% endfor %}
+    {% endif %}
+
+    <h2>Directory</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Login</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          {% for p in people %}
+            <tr><td>{{ p.name }}</td><td>{{ p.login }}</td><td>{{ p.role }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif page == 'Repairs' %}
+    <form method="post" action="/do/fault" class="filters">
+      {{ fields() }}
+      <label>Resource
+        <select required name="resource">
+          {% for r in items %}
+            <option value="{{ r.id }}">{{ r.code }} / {{ r.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>What failed?<input name="problem" placeholder="Describe the fault" required maxlength="250"></label>
+      <button>Report fault</button>
+    </form>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Resource</th>
+            <th>Problem</th>
+            <th>Opened</th>
+            <th>Status</th>
+            <th>Technician</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in repairs %}
+            <tr>
+              <td><code>{{ r.code }}</code></td>
+              <td>{{ r.problem }}</td>
+              <td>{{ stamp(r.opened_at) }}</td>
+              <td>{{ r.stage }}</td>
+              <td>
+                {% if not r.started_at %}
+                  <form method="post" action="/do/assign">
+                    {{ fields('id', r.id) }}
+                    {{ persons(['staff', 'admin']) }}
+                    <button>Assign</button>
+                  </form>
+                {% else %}
+                  {{ r.technician }}
+                  {% if not r.closed_at and (user.role == 'admin' or r.assigned_to == user.id) %}
+                    {{ one('resolve', r.id, 'Resolve') }}
+                  {% else %}
+                    <small>{{ stamp(r.closed_at) }}</small>
+                  {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">No repair requests yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif page == 'Reports' %}
+    <div class="row">
+      {% for n in ['inventory', 'usage', 'maintenance', 'waitlist'] %}
+        <a href="/report/{{ n }}">Download {{ n }} CSV</a>
+      {% endfor %}
+    </div>
+
+    <h2>Availability and lifetime totals</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>Current state</th>
+            <th>Reserved*</th>
+            <th>Checkouts</th>
+            <th>Returns</th>
+            <th>Faults</th>
+            <th>Resolved</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in report %}
+            <tr>
+              <td><code>{{ r.code }}</code></td>
+              <td>{{ r.state }}</td>
+              <td>{{ r.reserved }}</td>
+              <td>{{ r.checkouts }}</td>
+              <td>{{ r.returns }}</td>
+              <td>{{ r.faults }}</td>
+              <td>{{ r.resolved }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p>* Includes expired reservations without a checkout or cancellation.</p>
+
+    <h2>Waitlist demand (ranked)</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Resource</th>
+            <th>Total requests</th>
+            <th>Waiting now</th>
+            <th>Promoted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in waitlist_report %}
+            <tr>
+              <td>#{{ w.demand_rank }}</td>
+              <td><code>{{ w.code }}</code> {{ w.name }}</td>
+              <td>{{ w.total_requests }}</td>
+              <td>{{ w.waiting_now }}</td>
+              <td>{{ w.promoted }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">No waitlist demand recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Checkout history</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>Borrower</th>
+            <th>Issued</th>
+            <th>Received</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in history if r.issued_at %}
+            <tr>
+              <td>{{ r.code }}</td>
+              <td>{{ r.borrower }}</td>
+              <td>{{ stamp(r.issued_at) }} / {{ r.issuer }}</td>
+              <td>{{ stamp(r.returned_at) }} {{ r.receiver or '' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4">No devices issued yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</main>
+</body>
+</html>
