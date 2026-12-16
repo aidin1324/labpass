@@ -1,0 +1,25 @@
+digraph LabPass {
+graph [bgcolor="#f6f8fc",pad=0.35,rankdir=LR,nodesep=0.52,ranksep=0.85,splines=polyline];
+node [shape=record,style=filled,fontname="Helvetica",fontsize=14,margin="0.18,0.12",fillcolor=white,color="#afc4f7",fontcolor="#142b53"];
+edge [fontname="Helvetica",fontsize=11,fontcolor="#375488",color="#5a78b8",arrowsize=0.8];
+people [label="People|PK id\lUQ login\lname, role\lpassword_hash\l"];
+resources [label="Resources|PK id\lUQ code\lname, kind\lFK lab_id\lroom\l"];
+permissions [label="Permissions|PK, FK person_id\lPK, FK lab_id\l"];
+bookings [label="Bookings|PK id\lFK person_id\lFK resource_id\lslot, status\l"];
+booking_events [label="Booking Events|PK id\lFK booking_id\lold_status, new_status\lchanged_at\l"];
+waitlist [label="Waitlist|PK id\lFK person_id\lFK resource_id\lslot, status\lcreated_at\l"];
+loans [label="Loans|PK, FK booking_id\lFK issued_by\lFK received_by\lissued_at, returned_at\l"];
+repairs [label="Repairs|PK id\lFK resource_id\lFK reporter, assigned_to\lproblem\lopened_at, started_at, closed_at\l"];
+people -> permissions [label="1 to many"];
+resources -> permissions [label="lab to grants"];
+resources -> resources [label="lab to devices"];
+people -> bookings [label="1 to many"];
+resources -> bookings [label="1 to many"];
+bookings -> booking_events [label="trigger audit"];
+bookings -> loans [label="1 to 0 or 1"];
+people -> loans [label="issue / receive"];
+people -> waitlist [label="1 to many"];
+resources -> waitlist [label="FIFO queue"];
+resources -> repairs [label="1 to many"];
+people -> repairs [label="report / assign"];
+}
