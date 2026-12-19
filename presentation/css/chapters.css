@@ -1,0 +1,51 @@
+/* Roles */
+.roles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.roles dt, .roles dd { padding: clamp(16px, 3.4vh, 32px) 0; border-bottom: 1px solid var(--line); align-self: stretch; display: flex; align-items: center; }
+.roles dt { font: 700 clamp(30px, 4.6vw, 60px)/1 var(--din); letter-spacing: -.02em; }
+.roles dd { font-size: clamp(18px, 2vw, 26px); line-height: 1.35; color: var(--dim); }
+
+/* Journey */
+.journey { min-height: 100svh; padding-block: calc(var(--bar) + 4vh) 6vh; display: grid; align-items: center; }
+.journey svg { width: 100%; height: auto; max-height: 40vh; display: block; }
+.places { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font: 700 clamp(17px, 1.7vw, 22px)/1 var(--din); color: var(--day-dim); max-width: calc(40vh * 4.8); margin-inline: auto; }
+.places[data-at="Room 310"] :nth-child(1), .places[data-at="Mira"] :nth-child(2), .places[data-at="Repair bench"] :nth-child(3) { color: var(--day-ink); }
+.led, .wave, .lamp { transition: fill .3s, stroke .3s; }
+svg[data-state="Fault"] .led, svg[data-state="In repair"] .led { fill: #ff6b57; } svg[data-state="Fault"] .wave, svg[data-state="In repair"] .wave { stroke: #ff6b57; }
+svg[data-state="In repair"] .beam { opacity: .55; } svg[data-state="In repair"] .lamp { fill: var(--probe); }
+.now-line { font: 700 clamp(24px, 3vw, 40px)/1.15 var(--din); text-align: center; margin-block: 5vh 3.5vh; min-height: 1.15em; } .now-line b { color: var(--probe); margin-right: 8px; }
+.steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* Buttons shared by the chapters */
+.asks { display: flex; flex-wrap: wrap; gap: 8px; }
+.asks button, .steps button, .cta { min-height: 48px; padding: 8px 20px; border-radius: 10px; font-weight: 600; }
+.asks button { background: var(--navy-3); } .asks button:hover { background: #1d3b82; } .asks button[aria-pressed=true] { background: var(--ivory); color: var(--day-ink); }
+.steps button { background: #ffffffb0; } .steps button:hover { background: #fff; } .steps button[aria-pressed=true] { background: var(--probe); color: #fff; }
+
+/* Model */
+.er { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 230px)); justify-content: space-between; row-gap: 72px; margin-block: 32px; }
+.er svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.er path { fill: none; stroke: #35528f; stroke-width: 2; transition: stroke .3s; } .er path.on { stroke: var(--trace); stroke-width: 3.5; }
+.er .flow { stroke: #fff; stroke-width: 3.5; stroke-dasharray: 3 26; stroke-linecap: round; animation: flow 1s linear infinite; } @keyframes flow { to { stroke-dashoffset: -29; } }
+.er article { background: var(--navy-2); border-radius: 12px; padding: 14px 18px 12px; transition: background .3s, opacity .3s; position: relative; opacity: .45; } .er article.on { opacity: 1; background: #1a3674; }
+.er h3 { font-size: 23px; margin-bottom: 6px; } .er li { font: 14px/1.6 var(--code); color: #cfe0ff; display: flex; justify-content: space-between; gap: 12px; } .er li span { color: #8fa3cf; }
+.trace { font-size: clamp(19px, 2vw, 25px); line-height: 1.35; min-height: 1.35em; }
+
+/* SQL */
+.answer { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; margin-block: 32px 20px; min-height: 310px; }
+.answer .sql { font-size: 18px; } .answer td { font-size: 18px; }
+
+/* End */
+.end .wrap { display: grid; justify-items: start; } .end h2 { font-size: clamp(48px, 8.4vw, 120px); max-width: 11ch; }
+.proof { font-size: clamp(18px, 2vw, 24px); line-height: 1.4; max-width: 40ch; margin-bottom: 28px; }
+.cta { background: var(--probe); text-decoration: none; font-size: 20px; padding: 14px 28px; }
+
+@media (max-width: 860px) {
+  .answer { grid-template-columns: minmax(0, 1fr); }
+  .er { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .er svg { display: none; } .er article { padding: 12px; }
+}
+@media (max-width: 520px) { .roles { grid-template-columns: minmax(0, 1fr); } .roles dt { border: 0; padding-bottom: 4px; } .roles dd { padding-top: 0; } .er li { font-size: 12.5px; } .answer .sql { font-size: 15px; } }
+/* A projector is usually 1280 by 720. */
+@media (max-height: 800px) and (min-width: 861px) {
+  h2 { font-size: 48px; margin-bottom: 22px; } main > section.night { padding-block: calc(var(--bar) + 14px) 24px; }
+  .er { row-gap: 60px; margin-block: 24px; } .er article { padding: 10px 16px; } .er li { line-height: 1.5; } .end h2 { font-size: 92px; }
+}

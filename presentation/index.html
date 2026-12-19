@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LabPass presentation</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/chapters.css">
+</head>
+<body>
+<header class="bar" data-tone="day">
+  <a class="logo" href="#opening">LabPass</a>
+  <button class="sim-pill" aria-haspopup="dialog">Simulation<span>, no database connected</span></button>
+  <nav class="chapters" aria-label="Chapters">
+    <button class="step-ch" data-go="-1" aria-label="Back">‹</button>
+    <ol></ol>
+    <button class="step-ch" data-go="1" aria-label="Forward">›</button>
+  </nav>
+</header>
+
+<main>
+<section id="opening" class="opening" data-name="Opening">
+  <div class="stage">
+    <canvas aria-label="A signal generator behind a rail of hours. Glass blocks on the rail are bookings."></canvas>
+    <div class="callout" hidden><b>EE-205</b><span>Signal generator<br>Room 310</span></div>
+    <div class="hud">
+      <p class="msg" aria-live="polite"></p>
+      <code class="why"></code>
+      <div class="req">
+        <button data-move="-15" aria-label="15 minutes earlier">‹</button>
+        <output>10:30 – 11:30</output>
+        <button data-move="15" aria-label="15 minutes later">›</button>
+        <button class="go">Reserve</button>
+      </div>
+      <p class="hint"><span class="keys">Drag the block, or press ← →. Space reserves.</span> <b class="score"></b> <button class="again" hidden>Start over</button></p>
+    </div>
+    <div class="hero">
+      <h1>One device.<br>One hour.<br>One booking.</h1>
+      <p>LabPass is a PostgreSQL database for a university lab. It knows who booked, who has the device and what is broken.</p>
+      <p class="course">AUCA Databases, final project</p>
+    </div>
+  </div>
+</section>
+
+<section id="roles" class="night" data-name="Roles">
+  <div class="wrap">
+    <h2>Three roles</h2>
+    <dl class="roles">
+      <dt>Student</dt><dd>Books for themselves, in labs they were granted.</dd>
+      <dt>Staff</dt><dd>Hands out devices, takes them back, handles repairs.</dd>
+      <dt>Admin</dt><dd>Adds people and grants access to labs.</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="journey" class="day journey" data-name="Journey">
+  <div class="wrap">
+    <h2>One device, one day</h2>
+    <svg viewBox="0 0 1200 250" aria-hidden="true"></svg>
+    <div class="places"><span>Room 310</span><span>Mira</span><span>Repair bench</span></div>
+    <p class="now-line" aria-live="polite"></p>
+    <div class="steps"></div>
+  </div>
+</section>
+
+<section id="model" class="night" data-name="Model">
+  <div class="wrap">
+    <h2>Eight tables</h2>
+    <div class="asks" role="group" aria-label="Trace a question"></div>
+    <div class="er"><svg aria-hidden="true"></svg></div>
+    <p class="trace" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="sql" class="night" data-name="SQL">
+  <div class="wrap">
+    <h2>Ask the database</h2>
+    <div class="asks" role="group" aria-label="Questions"></div>
+    <div class="answer"><pre class="sql"></pre><div class="result"></div></div>
+    <p class="fine">Sample rows, computed in this page and not by PostgreSQL.</p>
+  </div>
+</section>
+
+<section id="end" class="night end" data-name="End">
+  <div class="wrap">
+    <h2>Two requests, one booking</h2>
+    <p class="proof">Even when two requests arrive at the same moment, PostgreSQL accepts only one.</p>
+    <a class="cta" href="playground.html">Try it yourself</a>
+  </div>
+</section>
+</main>
+
+<dialog class="about">
+  <h3>About this page</h3>
+  <p>PostgreSQL is not running behind this page. The people, bookings and results are samples, and the rules run in JavaScript. They follow service.py and schema.sql.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/opening.js"></script>
+<script src="js/journey.js"></script>
+<script src="js/database.js"></script>
+</body>
+</html>
