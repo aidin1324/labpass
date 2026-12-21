@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LabPass playground</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/playground.css">
+</head>
+<body class="play-page">
+<header class="top"><a class="logo" href="index.html#end">LabPass</a><span class="sim-pill">Simulation<span>, no database connected</span></span></header>
+<main>
+  <h1>Can you book EE-205 twice?</h1>
+  <label class="switch"><input type="checkbox" id="rule" checked><i></i><span>No-overlap rule</span></label>
+  <div class="hours"></div>
+  <div class="track"><div class="ask" tabindex="0" role="slider" aria-label="Your request"></div></div>
+  <div class="send"><button id="one">Reserve</button><button id="two">Two at once</button><button id="reset">Reset</button></div>
+  <p id="verdict" aria-live="polite"></p>
+</main>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/playground.js"></script>
+</body>
+</html>
