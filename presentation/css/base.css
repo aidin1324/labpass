@@ -54,10 +54,10 @@ th, td { padding: 9px 18px 9px 0; border-bottom: 1px solid var(--line); white-sp
 .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--fog); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; } .stage canvas:active { cursor: grabbing; }
 .callout { position: absolute; color: var(--day-ink); width: 0; height: 0; pointer-events: none; }
-.callout::before { content: ""; position: absolute; bottom: 0; left: -.75px; width: 1.5px; height: clamp(96px, 15vh, 150px); background: currentColor; }
+.callout::before { content: ""; position: absolute; bottom: 0; left: -.75px; width: 1.5px; height: clamp(64px, 9.5vh, 92px); background: currentColor; }
 .callout::after { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: currentColor; translate: -50% -50%; }
 .callout b, .callout span { position: absolute; right: 14px; white-space: nowrap; text-align: right; }
-.callout b { font: 700 34px/1 var(--din); bottom: calc(clamp(96px, 15vh, 150px) - 28px); } .callout span { font-size: 15px; line-height: 1.35; top: calc(34px - clamp(96px, 15vh, 150px)); color: var(--day-dim); }
+.callout b { font: 700 32px/1 var(--din); bottom: calc(clamp(64px, 9.5vh, 92px) - 26px); } .callout span { font-size: 15px; line-height: 1.35; top: calc(32px - clamp(64px, 9.5vh, 92px)); color: var(--day-dim); }
 @media (max-width: 700px) { .callout b, .callout span { right: auto; left: 14px; text-align: left; } .callout::before { height: 120px; } .callout b { bottom: 92px; } .callout span { top: -86px; } }
 .hud { position: absolute; inset: auto 0 clamp(20px, 4vh, 44px); display: grid; justify-items: center; gap: 10px; color: var(--day-ink); text-align: center; padding-inline: 20px; pointer-events: none; }
 .hud > * { pointer-events: auto; }

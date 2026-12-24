@@ -5,7 +5,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const WORDS = "SELECT|FROM|WHERE|JOIN|ON|AS|NOT|EXISTS|GROUP|ORDER|BY|DESC";
+  const WORDS = "SELECT|FROM|WHERE|JOIN|ON|AS|NOT|EXISTS|GROUP|ORDER|BY|DESC|OVER";
   // The marked clause is what the presenter points at.
   function sql(text, mark) {
     const paint = s => esc(s).replace(new RegExp(`\\b(${WORDS})\\b`, "g"), "<b>$1</b>");
@@ -33,11 +33,13 @@
     const y = innerHeight * .4;
     const current = Math.max(0, chapters.findLastIndex(c => c.getBoundingClientRect().top <= y));
     links.forEach((a, i) => i === current ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
-    const under = document.elementsFromPoint(innerWidth / 2, 30).find(e => e.closest("main"));
-    const opening = under?.closest("#opening");
-    bar.dataset.tone = opening ? opening.dataset.tone || "day" : under?.closest(".day") ? "day" : "night";
+    const atTop = chapters.find(c => { const r = c.getBoundingClientRect(); return r.top <= 30 && r.bottom > 30; }) || chapters[current];
+    bar.dataset.tone = atTop?.id === "opening" ? atTop.dataset.tone || "day" : atTop?.classList.contains("day") ? "day" : "night";
   }
-  addEventListener("scroll", track, { passive: true }); addEventListener("resize", track);
+  addEventListener("scroll", track, { passive: true });
+  addEventListener("resize", track);
+  addEventListener("hashchange", () => requestAnimationFrame(track));
+  addEventListener("load", () => requestAnimationFrame(track));
   // Stops for the arrows and the clicker: the opening has two, before and after the flight.
   function go(dir) {
     const o = chapters[0], stops = [0, o.offsetTop + (o.offsetHeight - innerHeight) * .92, ...$$("main > section").slice(1).map(s => s.offsetTop)];

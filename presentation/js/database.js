@@ -78,11 +78,19 @@
   run("fault", { resource: id("EE-402"), problem: "dead display" }); run("fault", { resource: id("AV-212"), problem: "no audio" });
 
   const { bookings, resources, people, repairs } = lab.t, codeOf = b => resources.find(r => r.id === b.resource_id).code;
+  const popCounts = [...new Set(bookings.map(codeOf))]
+    .map(c => [c, bookings.filter(b => codeOf(b) === c).length])
+    .sort((a, b) => b[1] - a[1]);
+  let rankNum = 0, prevCount = null;
+  const popRanked = popCounts.map(([c, n]) => {
+    if (n !== prevCount) { rankNum++; prevCount = n; }
+    return [c, n, rankNum];
+  });
   const QUERIES = [
-    ["Who used what?", "SELECT r.code, p.name AS borrower, b.status\nFROM bookings b\nJOIN resources r ON r.id = b.resource_id\nJOIN people p ON p.id = b.person_id;", "JOIN",
-      ["code", "borrower", "status"], bookings.map(b => [codeOf(b), people.find(p => p.id === b.person_id).name, b.status])],
+    ["Who used what?", "SELECT r.code, p.name AS borrower,\n  lower(b.slot) AS starts, b.status\nFROM bookings b\nJOIN resources r ON r.id = b.resource_id\nJOIN people p ON p.id = b.person_id;", "JOIN",
+      ["code", "borrower", "starts", "status"], bookings.map(b => [codeOf(b), people.find(p => p.id === b.person_id).name, LabSim.hhmm(b.from), b.status])],
     ["What is popular?", "SELECT r.code, count(*) AS times_booked,\n  dense_rank() OVER (ORDER BY count(*) DESC) AS rank\nFROM bookings b\nJOIN resources r ON r.id = b.resource_id\nGROUP BY r.code\nORDER BY rank, r.code;", "dense_rank()",
-      ["code", "times_booked"], [...new Set(bookings.map(codeOf))].map(c => [c, bookings.filter(b => codeOf(b) === c).length]).sort((a, b) => b[1] - a[1])],
+      ["code", "times_booked", "rank"], popRanked],
     ["What never broke?", "SELECT code FROM resources r\nWHERE NOT EXISTS (\n  SELECT 1 FROM repairs q\n  WHERE q.resource_id = r.id\n);", "NOT EXISTS",
       ["code"], resources.filter(r => !repairs.some(q => q.resource_id === r.id)).map(r => [r.code])],
   ];

@@ -102,7 +102,7 @@
   scene.onFrame(s => {
     const p = s.project([-1.62, 2.12, -1.1]); if (!p) return;
     callout.hidden = s.intro < 1.2;
-    callout.style.left = p[0] * stage.clientWidth + "px"; callout.style.top = p[1] * stage.clientHeight + "px";
+    callout.style.left = p[0] * stage.clientWidth + "px"; callout.style.top = Math.max(76, p[1] * stage.clientHeight) + "px";
     if (!settled && s.intro > 1.2) { // Digits spin, then lock to the inventory code.
       const k = Math.floor((s.intro - 1.2) * 9); settled = k >= id.length + 2;
       $("b", callout).textContent = settled ? id : [...id].map((c, i) => i < k - 2 || !digits.includes(c) ? c : digits[Math.random() * 10 | 0]).join("");
